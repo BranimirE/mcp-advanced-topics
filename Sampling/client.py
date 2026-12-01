@@ -8,6 +8,7 @@ from mcp.client.session import RequestContext
 from mcp.types import (
     CreateMessageRequestParams,
     CreateMessageResult,
+    LoggingMessageNotificationParams,
     TextContent,
     SamplingMessage,
 )
@@ -85,6 +86,18 @@ async def sampling_callback(
         content=TextContent(type="text", text=text),
     )
 
+async def logging_callback(params: LoggingMessageNotificationParams):
+    print(params.data)
+
+async def print_progress_callback(
+    progress: float, total: float | None, message: str | None
+):
+    if total is not None:
+        percentage = (progress / total) * 100
+        print(f"Progress: {progress}/{total} ({percentage:.1f}%)")
+    else:
+        print(f"Progress: {progress}")
+
 google_history = """
 Google was founded on September 4, 1998, by Stanford Ph.D. students Larry Page and Sergey Brin. What began in 1996 as a research project called BackRub introduced the PageRank algorithm, which ranked web pages by analyzing how other sites linked to them rather than just counting keyword matches. Renamed "Google"—a play on the mathematical term googol—after registering google.com in 1997, the project attracted a $100,000 check from Sun Microsystems co-founder Andy Bechtolsheim in August 1998. Page and Brin incorporated the company to cash the check, raised about $1 million from early investors, and set up their first office in Susan Wojcicki's Menlo Park garage.
 """
@@ -92,13 +105,17 @@ Google was founded on September 4, 1998, by Stanford Ph.D. students Larry Page a
 async def run():
     async with stdio_client(server_params) as (read, write):
         async with ClientSession(
-            read, write, sampling_callback=sampling_callback
+            read,
+            write,
+            sampling_callback=sampling_callback,
+            logging_callback=logging_callback
         ) as session:
             await session.initialize()
 
             result = await session.call_tool(
                 name="summarize",
                 arguments={"text_to_summarize": google_history},
+                progress_callback=print_progress_callback
             )
             print(result.content)
 

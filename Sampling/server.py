@@ -11,6 +11,8 @@ async def summarize(text_to_summarize: str, ctx: Context):
         {text_to_summarize}
     """
 
+    await ctx.info("About to summarize...")
+    await ctx.report_progress(1, 10)
     result = await ctx.session.create_message(
         messages=[
             SamplingMessage(
@@ -20,7 +22,8 @@ async def summarize(text_to_summarize: str, ctx: Context):
         max_tokens=4000,
         system_prompt="You are a helpful research assistant.",
     )
-
+    await ctx.info("Parsing response...")
+    await ctx.report_progress(7, 10)
     if result.content.type == "text":
         return result.content.text
     else:
